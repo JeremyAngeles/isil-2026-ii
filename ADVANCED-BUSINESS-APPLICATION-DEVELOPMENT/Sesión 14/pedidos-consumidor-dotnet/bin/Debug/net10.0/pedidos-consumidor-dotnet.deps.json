@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "pedidos-consumidor-dotnet/1.0.0": {
+        "runtime": {
+          "pedidos-consumidor-dotnet.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "pedidos-consumidor-dotnet/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
