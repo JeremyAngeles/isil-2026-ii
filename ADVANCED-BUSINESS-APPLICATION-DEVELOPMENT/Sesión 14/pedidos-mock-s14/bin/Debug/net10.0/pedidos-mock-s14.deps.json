@@ -1,0 +1,23 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0",
+    "signature": ""
+  },
+  "compilationOptions": {},
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "pedidos-mock-s14/1.0.0": {
+        "runtime": {
+          "pedidos-mock-s14.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "pedidos-mock-s14/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}
