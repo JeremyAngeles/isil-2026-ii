@@ -14,6 +14,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import com.isil.edu.pe.spedidos.client.reportes.PedidoReporteClient;
+import com.isil.edu.pe.spedidos.client.reportes.dto.PedidoRevisionResponse;
+import com.isil.edu.pe.spedidos.client.reportes.dto.EstadisticasRevisionesResponse;
+import java.util.Map;
 
 /**
  * Implementación de las operaciones de negocio definidas por
@@ -58,7 +62,7 @@ public class PedidoRemotoServiceImpl implements PedidoRemotoService {
 
   private final RestClient http;
   private final InventarioClient inventarioClient;
-
+  private final PedidoReporteClient pedidoReporteClient;
   /**
    * Construye el servicio utilizando las dependencias proporcionadas
    * por el contenedor IoC de Spring.
@@ -78,9 +82,14 @@ public class PedidoRemotoServiceImpl implements PedidoRemotoService {
    * @param inventarioClient cliente utilizado para comunicarse
    *                         con el servicio de Inventario
    */
-  public PedidoRemotoServiceImpl(@Qualifier("pedidosGatewayClient") RestClient http, InventarioClient inventarioClient) {
-    this.http = http;
-    this.inventarioClient = inventarioClient;
+  public PedidoRemotoServiceImpl(
+          @Qualifier("pedidosGatewayClient") RestClient http,
+          InventarioClient inventarioClient,
+          PedidoReporteClient pedidoReporteClient) {
+
+      this.http = http;
+      this.inventarioClient = inventarioClient;
+      this.pedidoReporteClient = pedidoReporteClient;
   }
 
   @Override
@@ -108,6 +117,55 @@ public class PedidoRemotoServiceImpl implements PedidoRemotoService {
     }
   }
 
+    @Override
+    public List<PedidoRevisionResponse> listarRevisiones(String estado) {
+        return pedidoReporteClient.listarRevisiones(estado);
+    }
+
+    @Override
+    public EstadisticasRevisionesResponse obtenerEstadisticasRevisiones() {
+        return pedidoReporteClient.obtenerEstadisticasRevisiones();
+    }
+
+    @Override
+    public void registrarRevision(Long pedidoId, String observacion) {
+
+        if (pedidoId == null || pedidoId <= 0) {
+            throw new PedidoException("El identificador del pedido no es válido.");
+        }
+
+        if (observacion == null || observacion.isBlank()) {
+            throw new PedidoException("La observación de la revisión es obligatoria.");
+        }
+
+        try {
+            http.post()
+                    .uri("/api/v1/pedidos/{id}/revisiones", pedidoId)
+                    .body(Map.of("observacion", observacion.trim()))
+                    .retrieve()
+                    .toBodilessEntity();
+
+        } catch (RestClientResponseException e) {
+
+            if (e.getStatusCode().value() == 400) {
+                throw new PedidoException(
+                        "No se pudo registrar la revisión. Verifique los datos enviados.",
+                        e);
+            }
+
+            if (e.getStatusCode().value() == 404) {
+                throw new PedidoException("No se encontró el pedido indicado.", e);
+            }
+
+            throw new PedidosRemotoException(
+                    "No fue posible registrar la revisión mediante Gateway.", e);
+
+        } catch (RestClientException e) {
+            throw new PedidosRemotoException(
+                    "No fue posible comunicarse con el servicio de Pedidos.", e);
+        }
+    }
+
   /**
    * Registra un pedido coordinando la lógica local con el servicio
    * externo de Inventario.
@@ -134,6 +192,7 @@ public class PedidoRemotoServiceImpl implements PedidoRemotoService {
    * @throws PedidoException si la solicitud contiene datos inválidos
    *         o se produce un error de negocio durante la reserva
    */
+
   @Override
   public PedidoDto registrarPedido(String cliente, String productoCodigo, int cantidad) {
     try {

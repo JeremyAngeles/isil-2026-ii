@@ -3,7 +3,8 @@ package com.isil.edu.pe.spedidos.service;
 import com.isil.edu.pe.spedidos.client.inventario.dto.ProductoInventarioResponse;
 import com.isil.edu.pe.spedidos.controller.dto.PedidoDto;
 import com.isil.edu.pe.spedidos.exception.PedidoException;
-import com.isil.edu.pe.spedidos.service.impl.PedidoRemotoServiceImpl;
+import com.isil.edu.pe.spedidos.client.reportes.dto.PedidoRevisionResponse;
+import com.isil.edu.pe.spedidos.client.reportes.dto.EstadisticasRevisionesResponse;
 import java.util.List;
 
 /**
@@ -196,5 +197,27 @@ public interface PedidoRemotoService {
    * @return lista de pedidos registrados en el sistema
    */
   List<PedidoDto> listarPedidos();
+    /**
+     * Consulta los pedidos según su estado de revisión.
+     *
+     * @param estado estado solicitado: PENDIENTE, REVISADO o null para todos.
+     * @return lista de pedidos con información de revisión.
+     */
+    List<PedidoRevisionResponse> listarRevisiones(String estado);
 
+    /**
+     * Obtiene las estadísticas generales del proceso de revisión.
+     *
+     * @return total de pedidos, revisados, pendientes y porcentaje revisado.
+     */
+    EstadisticasRevisionesResponse obtenerEstadisticasRevisiones();
+
+    /**
+     * Registra la revisión de un pedido mediante el servicio de Pedidos,
+     * utilizando la comunicación configurada a través de Gateway.
+     *
+     * @param pedidoId identificador del pedido que será revisado.
+     * @param observacion observación registrada durante la revisión.
+     */
+    void registrarRevision(Long pedidoId, String observacion);
 }
