@@ -6,6 +6,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import com.isil.pe.exception.PedidoNoEncontradoException;
+import com.isil.pe.exception.RevisionDuplicadaException;
 
 @RestControllerAdvice
 public class PedidoApiAdvice {
@@ -19,6 +21,16 @@ public class PedidoApiAdvice {
   ProblemDetail inventario(InventarioNoDisponibleException e) {
     return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE,
         "Inventario no disponible; si se inició una reserva, comprobar su resultado antes de repetir.");
+  }
+  /**/
+  @ExceptionHandler(PedidoNoEncontradoException.class)
+  ProblemDetail noEncontrado(PedidoNoEncontradoException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+  }
+
+  @ExceptionHandler(RevisionDuplicadaException.class)
+  ProblemDetail duplicada(RevisionDuplicadaException e) {
+    return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
   }
 
 }

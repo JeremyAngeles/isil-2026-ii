@@ -6,10 +6,11 @@
 
 | Apellidos y nombres | Rol principal |
 | --- | --- |
+| Angeles , Jeremy | Arquitectura y configuración (Eureka, Gateway, Actuator)       |
+| Sulca , Elias| Backend y revisión de pedidos (migración, transacción, endpoints REST y JUnit) |
 | [COMPLETAR] | [COMPLETAR] |
 | [COMPLETAR] | [COMPLETAR] |
-| [COMPLETAR] | [COMPLETAR] |
-| Angeles , Jeremy | Arquitectura y configuración (Eureka, Gateway, Actuator) |
+
 
 ## Datos del repositorio
 
@@ -119,6 +120,160 @@ Cada aplicación Spring expone `health`:
 - http://localhost:8085/actuator/health
 - http://localhost:8083/pedidos-reportes-service/actuator/health
 - http://localhost:8081/sistema-pedidos/actuator/health
+
+## Participación y responsabilidades individuales
+
+### Integrante 2: Elias Sulca Chambi
+
+**Responsabilidad principal:** Backend de revisión de pedidos en `pedidos-service`, servicio propietario de los datos de revisión utilizando MySQL.
+
+#### Actividades desarrolladas
+
+**1. Migración de base de datos**
+
+Se implementó el script `migracion_revision.sql`, encargado de:
+
+- Agregar la columna `pedido.revisado`, inicializada en `FALSE`.
+- Crear la tabla `pedido_revision`.
+- Definir `pedido_id` como campo único y clave foránea hacia `pedido`.
+- Registrar la observación y la fecha de revisión.
+- Permitir la ejecución repetida del script sin volver a agregar una columna existente.
+
+**2. Componentes backend implementados**
+
+| Componente | Archivo / responsabilidad |
+|---|---|
+| DTO | `RevisionRequest`, `RevisionResponse`, `PedidoRevisionDto` |
+| Repositorio | `PedidoRevisionJdbcRepository` |
+| Servicio | `PedidoRevisionServiceImpl` |
+| Controlador | `PedidoRevisionApiController` |
+| Manejo de errores | `PedidoApiAdvice` |
+
+**3. Revisión transaccional**
+
+Se implementó la revisión mediante `@Transactional`, garantizando que:
+
+- Se actualice el estado del pedido.
+- Se inserte el registro correspondiente en `pedido_revision`.
+- Ambas operaciones se ejecuten dentro de una misma transacción.
+- Si falla la inserción de la revisión, se revierta también la actualización del pedido.
+- No se modifique ni consulte el stock de Inventario.
+
+**4. Validaciones y manejo de errores**
+
+| Código HTTP | Situación |
+|---|---|
+| `201 Created` | Pedido existente y pendiente con observación válida. |
+| `400 Bad Request` | ID no positivo, observación vacía, mayor de 255 caracteres o cuerpo inválido. |
+| `404 Not Found` | El pedido solicitado no existe. |
+| `409 Conflict` | El pedido ya fue revisado. |
+
+El manejo centralizado de errores se implementó mediante `PedidoApiAdvice`.
+
+**5. Protección frente a revisiones duplicadas**
+
+Se implementaron dos mecanismos para evitar revisiones simultáneas del mismo pedido:
+
+- Actualización condicional mediante `UPDATE ... WHERE id = ? AND revisado = FALSE`.
+- Restricción `UNIQUE(pedido_id)` en la tabla `pedido_revision`.
+
+De esta manera, una segunda solicitud no puede modificar la observación ni generar un registro adicional.
+
+#### Endpoints implementados
+
+| Método | Endpoint | Descripción | Acceso |
+|---|---|---|---|
+| `POST` | `/api/v1/pedidos/{id}/revisiones` | Registrar la revisión de un pedido. | Público mediante Gateway |
+| `GET` | `/api/v1/pedidos/revisiones?estado=` | Consultar pedidos pendientes o revisados. | Interno, consumido por Reportes |
+
+**Ejemplo de solicitud para registrar una revisión:**
+
+```http
+POST http://localhost:18080/api/v1/pedidos/1/revisiones
+Content-Type: application/json
+
+{
+  "observacion": "Conforme"
+}
+```
+
+**Respuesta esperada: `201 Created`**
+
+```json
+{
+  "pedidoId": 1,
+  "revisado": true,
+  "observacion": "Conforme",
+  "fechaRevision": "2026-12-13T10:15:30"
+}
+```
+
+**Consulta interna de revisiones:**
+
+```http
+GET http://localhost:8085/api/v1/pedidos/revisiones?estado=PENDIENTE
+```
+
+Los estados permitidos son `PENDIENTE` y `REVISADO`. Si se omite el parámetro `estado`, se devuelven todos los registros. Un estado inválido devuelve `400 Bad Request`.
+
+Cada elemento de la consulta contiene:
+
+- `pedidoId`
+- `cliente`
+- `productoCodigo`
+- `total`
+- `revisado`
+- `observacion`
+- `fechaRevision` (valor `null` cuando el pedido está pendiente).
+
+#### Archivos principales
+
+Los archivos desarrollados se encuentran dentro de `pedidos-service`:
+
+| Ruta | Contenido |
+|---|---|
+| `database/` | Script de migración de revisión. |
+| `src/main/java/com/isil/pe/` | Controladores, DTO, servicios, repositorios y excepciones. |
+| `src/test/` | Pruebas de integración y contrato HTTP. |
+| `http/revision.http` | Solicitudes HTTP con aserciones para IntelliJ IDEA. |
+
+#### Pruebas JUnit
+
+Se implementaron pruebas de integración y pruebas HTTP utilizando JUnit, Spring Boot Test, MockMvc y una base de datos H2 en memoria configurada en modo MySQL.
+
+| Clase de prueba | Método | Resultado que verifica | Caso |
+|---|---|---|---|
+| `PedidoRevisionIntegrationTest` | `revisionValidaHaceCommit` | El pedido queda revisado y se registra una fila en `pedido_revision`. | C2 |
+| `PedidoRevisionIntegrationTest` | `falloEnInsertRevierteElUpdate` | Si falla el INSERT, se revierte el UPDATE y no quedan registros nuevos. | C6 |
+| `PedidoRevisionApiTest` | `revisionDuplicadaDevuelve409` | La primera revisión devuelve 201 y la repetición devuelve 409. | C3 |
+| `PedidoRevisionApiTest` | `observacionVaciaDevuelve400` | Una observación en blanco devuelve 400. | C4 |
+| `PedidoRevisionApiTest` | `pedidoInexistenteDevuelve404` | Un pedido inexistente devuelve 404. | C4 |
+
+**Ejecución de pruebas desde la carpeta `pedidos-service`:**
+
+```bash
+./mvnw test
+```
+
+En Windows PowerShell:
+
+```powershell
+.\mvnw.cmd test
+```
+
+Las pruebas utilizan H2 en memoria, por lo que no necesitan una instancia activa de MySQL ni de los demás microservicios.
+
+#### Decisiones de diseño
+
+- La revisión pertenece exclusivamente a `pedidos-service`.
+- La actualización condicional y la restricción única protegen frente a solicitudes duplicadas concurrentes.
+- La anotación `@Transactional` garantiza la atomicidad entre la actualización del pedido y la inserción de su revisión.
+- La revisión no consulta ni modifica el servicio de Inventario.
+- La comunicación entre servicios se realiza mediante DTO y API REST, sin compartir entidades JPA.
+- El servicio de Reportes consume el endpoint interno de consulta de revisiones.
+
+
+
 
 ## Pruebas
 
