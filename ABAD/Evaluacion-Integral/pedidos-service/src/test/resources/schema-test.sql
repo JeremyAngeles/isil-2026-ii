@@ -18,5 +18,7 @@ CREATE TABLE pedido_revision (
     pedido_id BIGINT NOT NULL UNIQUE,
     observacion VARCHAR(255) NOT NULL,
     fecha_revision TIMESTAMP NOT NULL,
+    CONSTRAINT ck_observacion_prueba
+        CHECK (observacion <> 'FALLAR'),
     FOREIGN KEY (pedido_id) REFERENCES pedido (id)
 );
