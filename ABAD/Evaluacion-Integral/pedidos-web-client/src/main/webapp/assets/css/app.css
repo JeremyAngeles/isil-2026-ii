@@ -45,3 +45,84 @@ code { font-family: Consolas, monospace; }
     .titulo-tabla-acciones { flex-direction: column; align-items: stretch; }
     .titulo-tabla-acciones .boton-link { align-self: flex-start; }
 }
+
+/* Supervisión de pedidos */
+
+/* Indicadores estadísticos */
+.estadisticas-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.estadistica {
+    background: #f7f8fa;
+    border: 1px solid #e0e3e7;
+    border-radius: 10px;
+    padding: 18px;
+}
+
+.estadistica strong {
+    display: block;
+    color: #5f6368;
+    font-size: .85rem;
+    margin-bottom: 10px;
+}
+
+.estadistica p {
+    margin: 0;
+    font-size: 1.7rem;
+    font-weight: 700;
+}
+
+/* Formularios de revisión */
+textarea {
+    width: 100%;
+    min-height: 85px;
+    resize: vertical;
+    border: 1px solid #b9c0c7;
+    border-radius: 7px;
+    padding: 10px;
+    font: inherit;
+}
+
+textarea:focus,
+input:focus,
+select:focus {
+    outline: 2px solid rgba(32, 33, 36, .15);
+    outline-offset: 1px;
+}
+
+td form {
+    min-width: 190px;
+    display: grid;
+    gap: 10px;
+}
+
+td form button {
+    width: 100%;
+}
+
+/* Estado de revisión */
+.estado-revisado {
+    color: #18743a;
+    font-weight: 700;
+}
+
+.estado-pendiente {
+    color: #9a6700;
+    font-weight: 700;
+}
+
+/* Adaptación a pantallas pequeñas */
+@media (max-width: 820px) {
+    .estadisticas-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .estadisticas-grid {
+        grid-template-columns: 1fr;
+    }
+}
