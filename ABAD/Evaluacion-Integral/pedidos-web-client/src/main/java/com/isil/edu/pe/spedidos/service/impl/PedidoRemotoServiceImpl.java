@@ -156,7 +156,10 @@ public class PedidoRemotoServiceImpl implements PedidoRemotoService {
             if (e.getStatusCode().value() == 404) {
                 throw new PedidoException("No se encontró el pedido indicado.", e);
             }
-
+            if (e.getStatusCode().value() == 409) {
+                throw new PedidoException(
+                        "El pedido ya fue revisado anteriormente.", e);
+            }
             throw new PedidosRemotoException(
                     "No fue posible registrar la revisión mediante Gateway.", e);
 

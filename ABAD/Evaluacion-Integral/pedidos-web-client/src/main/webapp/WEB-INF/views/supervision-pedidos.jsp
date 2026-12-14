@@ -258,7 +258,7 @@
 
                                             <textarea name="observacion"
                                                       rows="3"
-                                                      maxlength="500"
+                                                      maxlength="255"
                                                       required
                                                       placeholder="Ingrese la observación de la revisión"></textarea>
                                         </label>
