@@ -1,38 +1,57 @@
 server:
   port: 18080
+
 spring:
   application:
     name: api-gateway
+
   main:
     web-application-type: servlet
+
   http:
     clients:
       connect-timeout: 2s
       read-timeout: 5s
+
   cloud:
     gateway:
       server:
         webmvc:
           routes:
+
+            # Pedidos: consulta y registro
             - id: pedidos
               uri: lb://pedidos-service
               predicates:
                 - Path=/api/v1/pedidos
                 - Method=GET,POST
-            # Revision de pedidos: ruta especifica, solo POST.
+
+            # Registro de revisión de pedidos
             - id: pedidos-revision
               uri: lb://pedidos-service
               predicates:
                 - Path=/api/v1/pedidos/{id}/revisiones
                 - Method=POST
+
+            # Estadísticas de revisión: ruta específica
+            - id: reportes-estadisticas-revisiones
+              uri: lb://pedidos-reportes-service
+              predicates:
+                - Path=/api/v1/reportes/estadisticas/revisiones
+                - Method=GET
+              filters:
+                - SetPath=/pedidos-reportes-service/api/v1/reportes/estadisticas/revisiones
+
+            # Reportes históricos y listado de revisiones
             - id: reportes
               uri: lb://pedidos-reportes-service
               predicates:
                 - Path=/api/v1/reportes,/api/v1/reportes/**
                 - Method=GET
               filters:
-                - RewritePath=/api/v1/reportes(?<r>.*), /pedidos-reportes-service/api/v1/pedidos$\{r}
-            # Catalogo: HTTP directo a WildFly, sin Eureka.
+                - RewritePath=/api/v1/reportes(?<r>.*), /pedidos-reportes-service/api/v1/pedidos$\\{r}
+
+            # Catálogo: HTTP directo a WildFly
             - id: inventario-productos
               uri: ${INVENTARIO_ORIGIN:http://localhost:8082}
               predicates:
@@ -40,7 +59,8 @@ spring:
                 - Method=GET
               filters:
                 - SetPath=/inventario-service/api/inventario/productos
-            # Stock: conserva el codigo recibido en la ruta publica.
+
+            # Stock: conserva el código recibido en la ruta pública
             - id: inventario-stock
               uri: ${INVENTARIO_ORIGIN:http://localhost:8082}
               predicates:
