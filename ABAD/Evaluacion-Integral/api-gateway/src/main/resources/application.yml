@@ -19,21 +19,27 @@ spring:
         webmvc:
           routes:
 
-            # Pedidos: consulta y registro
+            # ==========================================
+            # PEDIDOS: CONSULTA Y REGISTRO
+            # ==========================================
             - id: pedidos
               uri: lb://pedidos-service
               predicates:
                 - Path=/api/v1/pedidos
                 - Method=GET,POST
 
-            # Registro de revision
+            # ==========================================
+            # REGISTRO DE REVISIONES DE PEDIDOS
+            # ==========================================
             - id: pedidos-revision
               uri: lb://pedidos-service
               predicates:
                 - Path=/api/v1/pedidos/{id}/revisiones
                 - Method=POST
 
-            # Estadisticas de revisiones
+            # ==========================================
+            # ESTADÍSTICAS DE REVISIONES
+            # ==========================================
             - id: reportes-estadisticas-revisiones
               uri: lb://pedidos-reportes-service
               predicates:
@@ -42,7 +48,9 @@ spring:
               filters:
                 - SetPath=/pedidos-reportes-service/api/v1/reportes/estadisticas/revisiones
 
-            # Listado de revisiones
+            # ==========================================
+            # LISTADO DE REVISIONES
+            # ==========================================
             - id: reportes-revisiones
               uri: lb://pedidos-reportes-service
               predicates:
@@ -51,16 +59,20 @@ spring:
               filters:
                 - SetPath=/pedidos-reportes-service/api/v1/pedidos/revisiones
 
-            # Reportes historicos
+            # ==========================================
+            # REPORTES GENERALES
+            # ==========================================
             - id: reportes
               uri: lb://pedidos-reportes-service
               predicates:
-                - Path=/api/v1/reportes
+                - Path=/api/v1/reportes,/api/v1/reportes/**
                 - Method=GET
               filters:
-                - SetPath=/pedidos-reportes-service/api/v1/pedidos
+                - RewritePath=/api/v1/reportes(?<r>.*), /pedidos-reportes-service/api/v1/pedidos$\{r}
 
-            # Catalogo de productos
+            # ==========================================
+            # CATÁLOGO DE PRODUCTOS DEL INVENTARIO
+            # ==========================================
             - id: inventario-productos
               uri: ${INVENTARIO_ORIGIN:http://localhost:8082}
               predicates:
@@ -69,7 +81,9 @@ spring:
               filters:
                 - SetPath=/inventario-service/api/inventario/productos
 
-            # Consulta de stock
+            # ==========================================
+            # CONSULTA DE STOCK POR CÓDIGO
+            # ==========================================
             - id: inventario-stock
               uri: ${INVENTARIO_ORIGIN:http://localhost:8082}
               predicates:
