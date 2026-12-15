@@ -26,14 +26,14 @@ spring:
                 - Path=/api/v1/pedidos
                 - Method=GET,POST
 
-            # Registro de revisión de pedidos
+            # Registro de revision
             - id: pedidos-revision
               uri: lb://pedidos-service
               predicates:
                 - Path=/api/v1/pedidos/{id}/revisiones
                 - Method=POST
 
-            # Estadísticas de revisión: ruta específica
+            # Estadisticas de revisiones
             - id: reportes-estadisticas-revisiones
               uri: lb://pedidos-reportes-service
               predicates:
@@ -42,16 +42,25 @@ spring:
               filters:
                 - SetPath=/pedidos-reportes-service/api/v1/reportes/estadisticas/revisiones
 
-            # Reportes históricos y listado de revisiones
+            # Listado de revisiones
+            - id: reportes-revisiones
+              uri: lb://pedidos-reportes-service
+              predicates:
+                - Path=/api/v1/reportes/revisiones
+                - Method=GET
+              filters:
+                - SetPath=/pedidos-reportes-service/api/v1/pedidos/revisiones
+
+            # Reportes historicos
             - id: reportes
               uri: lb://pedidos-reportes-service
               predicates:
-                - Path=/api/v1/reportes,/api/v1/reportes/**
+                - Path=/api/v1/reportes
                 - Method=GET
               filters:
-                - RewritePath=/api/v1/reportes(?<r>.*), /pedidos-reportes-service/api/v1/pedidos$\\{r}
+                - SetPath=/pedidos-reportes-service/api/v1/pedidos
 
-            # Catálogo: HTTP directo a WildFly
+            # Catalogo de productos
             - id: inventario-productos
               uri: ${INVENTARIO_ORIGIN:http://localhost:8082}
               predicates:
@@ -60,7 +69,7 @@ spring:
               filters:
                 - SetPath=/inventario-service/api/inventario/productos
 
-            # Stock: conserva el código recibido en la ruta pública
+            # Consulta de stock
             - id: inventario-stock
               uri: ${INVENTARIO_ORIGIN:http://localhost:8082}
               predicates:

@@ -1,0 +1,448 @@
+{
+  "info": {
+    "name": "EI Grupo 02 - Integrante 4",
+    "_postman_id": "c99fb1ae-31f6-4fe1-b1bd-cf1efd7da6df",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Ejecutar en orden, una iteración, sin concurrencia y solo en laboratorio. No reintentar POST automáticamente."
+  },
+  "item": [
+    {
+      "name": "C1 - stock antes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/inventario/productos/codigo/{{productoCodigo}}/stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.environment.unset(\"pedidoId\"); pm.environment.unset(\"pendienteId\");",
+              "const x=pm.response.json(); pm.test(\"Stock suficiente para dos pedidos\",()=>{pm.expect(x.codigo).to.eql(pm.environment.get(\"productoCodigo\"));pm.expect(x.stock).to.be.at.least(2*Number(pm.environment.get(\"cantidad\")));}); if(pm.response.code===200) pm.environment.set(\"stockAntes\",x.stock);",
+              "if(pm.response.code !== 200) pm.execution.setNextRequest(null);",
+              "if(!Number.isFinite(x.stock)||x.stock < 2*Number(pm.environment.get(\"cantidad\"))) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C1 - registrar pedido",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseGateway}}/api/v1/pedidos",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"cliente\":\"EI02-DEMO-REVISADO\",\"productoCodigo\":\"{{productoCodigo}}\",\"cantidad\":{{cantidad}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const x=pm.response.json(); pm.test(\"Pedido y total correctos\",()=>{pm.expect(x.id).to.be.above(0);pm.expect(x.productoCodigo).to.eql(pm.environment.get(\"productoCodigo\"));pm.expect(x.cliente).to.eql(\"EI02-DEMO-REVISADO\");pm.expect(x.cantidad).to.eql(Number(pm.environment.get(\"cantidad\")));pm.expect(Number(x.total)).to.be.closeTo(Number(x.precioUnitario)*x.cantidad,0.005);}); if(pm.response.code===201){pm.environment.set(\"pedidoId\",x.id);pm.environment.set(\"totalPedido\",x.total);}",
+              "if(pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C1 - stock después",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/inventario/productos/codigo/{{productoCodigo}}/stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const x=pm.response.json(); pm.test(\"Descuento exacto de stock\",()=>pm.expect(x.stock).to.eql(Number(pm.environment.get(\"stockAntes\"))-Number(pm.environment.get(\"cantidad\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C1 - verificar pedido persistido vía API",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/pedidos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const x=pm.response.json(); pm.test(\"Pedido registrado y total conservado\",()=>{const p=x.find(a=>String(a.id)===String(pm.environment.get(\"pedidoId\")));pm.expect(p).to.exist;pm.expect(Number(p.total)).to.eql(Number(pm.environment.get(\"totalPedido\")));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C5 - crear pedido pendiente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseGateway}}/api/v1/pedidos",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"cliente\":\"EI02-DEMO-PENDIENTE\",\"productoCodigo\":\"{{productoCodigo}}\",\"cantidad\":{{cantidad}}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const x=pm.response.json();pm.test(\"Segundo ID distinto\",()=>{pm.expect(x.id).to.be.above(0);pm.expect(String(x.id)).not.to.eql(String(pm.environment.get(\"pedidoId\")));});if(pm.response.code===201)pm.environment.set(\"pendienteId\",x.id);",
+              "if(pm.response.code !== 201) pm.execution.setNextRequest(null);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C2 - revisión válida",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseGateway}}/api/v1/pedidos/{{pedidoId}}/revisiones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"observacion\":\"Conforme\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const x=pm.response.json();pm.test(\"Revisión registrada\",()=>{pm.expect(String(x.pedidoId)).to.eql(String(pm.environment.get(\"pedidoId\")));pm.expect(x.revisado).to.eql(true);pm.expect(x.observacion).to.eql(\"Conforme\");pm.expect(x.fechaRevision).to.be.a(\"string\");});if(pm.response.code===201)pm.environment.set(\"fechaRevision\",x.fechaRevision);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C3 - revisión duplicada",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseGateway}}/api/v1/pedidos/{{pedidoId}}/revisiones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"observacion\":\"No debe reemplazar\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C4 - observación vacía",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseGateway}}/api/v1/pedidos/{{pendienteId}}/revisiones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"observacion\":\"\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C4 - ID inexistente",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseGateway}}/api/v1/pedidos/{{idInexistente}}/revisiones",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"observacion\":\"Conforme\"}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C4 - estado inválido",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/reportes/revisiones?estado=INVALIDO"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C5 - listado revisado",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/reportes/revisiones?estado=REVISADO"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const x=pm.response.json();pm.test(\"Filtro y revisión original intacta\",()=>{pm.expect(x).to.be.an(\"array\");pm.expect(x.every(p=>p.revisado===true)).to.eql(true);const p=x.find(a=>String(a.pedidoId)===String(pm.environment.get(\"pedidoId\")));pm.expect(p).to.exist;pm.expect(p.observacion).to.eql(\"Conforme\");pm.expect(p.fechaRevision).to.eql(pm.environment.get(\"fechaRevision\"));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C5 - listado pendiente",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/reportes/revisiones?estado=PENDIENTE"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const x=pm.response.json();pm.test(\"Pendiente sin cambios parciales\",()=>{pm.expect(x.every(p=>p.revisado===false)).to.eql(true);const p=x.find(a=>String(a.pedidoId)===String(pm.environment.get(\"pendienteId\")));pm.expect(p).to.exist;pm.expect(p.observacion).to.eql(null);pm.expect(p.fechaRevision).to.eql(null);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C5 - listado completo",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/reportes/revisiones"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const x=pm.response.json();pm.test(\"Ambos estados presentes\",()=>{pm.expect(x.some(p=>p.revisado===true)).to.eql(true);pm.expect(x.some(p=>p.revisado===false)).to.eql(true);});pm.environment.set(\"totalEsperado\",x.length);pm.environment.set(\"revisadosEsperados\",x.filter(p=>p.revisado===true).length);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C5 - resumen estadístico",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/reportes/estadisticas/revisiones"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const x=pm.response.json();const t=Number(pm.environment.get(\"totalEsperado\")),r=Number(pm.environment.get(\"revisadosEsperados\"));pm.test(\"Totales y porcentaje consistentes\",()=>{pm.expect(x.totalPedidos).to.eql(t);pm.expect(x.totalRevisados).to.eql(r);pm.expect(x.totalPendientes).to.eql(t-r);pm.expect(Number(x.porcentajeRevisado)).to.be.closeTo(t?100*r/t:0,0.0051);});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C1/C2 - stock final (revisión no descuenta)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/inventario/productos/codigo/{{productoCodigo}}/stock"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const x=pm.response.json();pm.test(\"Solo los dos registros descuentan stock\",()=>pm.expect(x.stock).to.eql(Number(pm.environment.get(\"stockAntes\"))-2*Number(pm.environment.get(\"cantidad\"))));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C7 - catálogo público",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseGateway}}/api/v1/inventario/productos"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Catálogo contiene producto de prueba\",()=>pm.expect(pm.response.json().some(p=>p.codigo===pm.environment.get(\"productoCodigo\"))).to.eql(true));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "C7 - reserva no publicada",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseGateway}}/api/v1/inventario/productos/codigo/{{productoCodigo}}/reservas",
+        "body": {
+          "mode": "raw",
+          "raw": "{}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
