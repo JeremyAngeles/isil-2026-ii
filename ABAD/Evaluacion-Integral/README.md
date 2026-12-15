@@ -12,7 +12,7 @@
 | Angeles, Jeremy | Arquitectura e infraestructura de microservicios: Eureka, Gateway y Actuator. |
 | Huaman Cruz, Nancy Ariadna Sofía | Reportes y supervisión de pedidos: RestClient, estadísticas, interfaz JSP y seguridad. |
 | Sulca, Elias | Backend y revisión de pedidos: persistencia, transacciones, endpoints REST y pruebas JUnit. |
-| [COMPLETAR] | [COMPLETAR] |
+| Burga Paredes franchesca | Responsable de integración, pruebas automatizadas y validación de inventario.|
 
 ## 2. Datos del repositorio
 
@@ -521,19 +521,168 @@ Las verificaciones de esta implementación comprenden:
 
 > La validación integral de los endpoints de revisión y de los reportes debe realizarse con los cambios de `pedidos-service` integrados y disponibles. Las evidencias de pruebas conjuntas deben corresponder a una ejecución real de todos los componentes.
 
-## 9.4. Integrante 4: [COMPLETAR]
 
-**Responsabilidad principal:** [COMPLETAR].
+## 9.4. Integrante 4: [Burga Paredes Franchesca]
 
-**Actividades desarrolladas:**
+**Responsabilidad principal:** validación de la integración entre microservicios, verificación del inventario, ejecución de pruebas automatizadas con Postman y comprobación de la consistencia de los datos entre MySQL y SQL Server.
 
-[COMPLETAR con las actividades proporcionadas por el integrante].
+**Proyectos y componentes trabajados:**
 
-**Archivos principales, commits y evidencias:**
+- `inventario-service`.
+- `pedidos-service`.
+- `pedidos-reportes-service`.
+- `api-gateway`.
+- Colección y entorno de pruebas Postman.
 
-[COMPLETAR].
+### Actividades desarrolladas
 
----
+**1. Configuración y ejecución de los servicios**
+
+- Configuración del entorno de trabajo con Java 21 y Maven.
+- Configuración de las conexiones a MySQL y SQL Server.
+- Ejecución de los seis proyectos que conforman el sistema.
+- Verificación de la disponibilidad de los servicios mediante Eureka y Actuator.
+
+**2. Validación del inventario**
+
+- Verificación del funcionamiento de `inventario-service` mediante Jakarta EE y WildFly.
+- Consulta del catálogo de productos y del stock disponible.
+- Comprobación del descuento de stock después de registrar un pedido.
+- Verificación de que el registro de una revisión no modifica el inventario.
+- Elaboración de scripts SQL para consultar los datos antes y después de las operaciones.
+
+**3. Corrección de problemas de integración**
+
+- Identificación y corrección de errores HTTP 500 durante las consultas de reportes.
+- Modificación de las rutas del API Gateway mediante el filtro `SetPath`.
+- Corrección de la configuración de `PedidosRestClientConfig.java` para diferenciar los clientes HTTP utilizados por Eureka y la comunicación entre microservicios.
+- Verificación del funcionamiento de las rutas públicas después de aplicar las correcciones.
+
+**4. Pruebas automatizadas con Postman**
+
+- Elaboración de una colección con 17 solicitudes HTTP.
+- Configuración de variables de entorno para reutilizar las solicitudes.
+- Validación de códigos de respuesta HTTP y contenido JSON.
+- Comprobación del registro de pedidos y descuento de stock.
+- Validación del registro de revisiones y rechazo de revisiones duplicadas.
+- Comprobación de las respuestas ante observaciones vacías, identificadores inexistentes y estados inválidos.
+- Verificación de los filtros y estadísticas de revisión.
+- Comprobación de que la operación interna de reserva de inventario no se encuentra publicada mediante el Gateway.
+- Ejecución de las pruebas mediante Postman Collection Runner.
+
+**5. Consistencia entre bases de datos**
+
+- Verificación de los pedidos registrados en MySQL.
+- Comprobación del stock disponible en SQL Server.
+- Elaboración de scripts para verificar los registros y facilitar la limpieza de los datos de prueba.
+- Análisis de las limitaciones de las transacciones locales cuando intervienen diferentes microservicios.
+
+### Endpoints verificados
+
+| Método | Endpoint público | Resultado esperado |
+| ------ | ---------------- | ------------------ |
+| `GET` | `/api/v1/inventario/productos` | 200 OK |
+| `GET` | `/api/v1/inventario/productos/codigo/{codigo}/stock` | 200 OK |
+| `POST` | `/api/v1/pedidos` | 201 Created |
+| `GET` | `/api/v1/pedidos` | 200 OK |
+| `POST` | `/api/v1/pedidos/{id}/revisiones` | 201 Created |
+| `POST` | Revisión duplicada | 409 Conflict |
+| `POST` | Revisión con observación vacía | 400 Bad Request |
+| `POST` | Revisión de pedido inexistente | 404 Not Found |
+| `GET` | `/api/v1/reportes/revisiones?estado=REVISADO` | 200 OK |
+| `GET` | `/api/v1/reportes/revisiones?estado=PENDIENTE` | 200 OK |
+| `GET` | `/api/v1/reportes/revisiones?estado=INVALIDO` | 400 Bad Request |
+| `GET` | `/api/v1/reportes/estadisticas/revisiones` | 200 OK |
+
+Todas las pruebas de los endpoints públicos se realizaron mediante el API Gateway en el puerto `18080`.
+
+### Archivos principales desarrollados o modificados
+
+**En `inventario-service`:**
+
+- `database/04_verificar_stock_ei.sql`
+
+**En `pedidos-service`:**
+
+- `database/limpiar_demo_integrante4.sql`
+- `database/verificar_ei_integrante4.sql`
+
+**En `pedidos-reportes-service`:**
+
+- `src/main/java/com/isil/edu/pe/pedidos/reportes/config/PedidosRestClientConfig.java`
+
+**En `api-gateway`:**
+
+- `src/main/resources/application.yml`
+
+**En `postman`:**
+
+- `EI_Grupo02.postman_collection.json`
+- `EI_Grupo02_Local.postman_environment.json`
+
+### Rama y commits
+
+**Rama de trabajo:** `feat/ei-grupo-02-integrante4`.
+
+**Commit publicado:**
+
+| Hash | Mensaje |
+| ---- | ------- |
+| `1ace2c2` | `feat: integrar pruebas Postman y validacion de inventario` |
+
+**Pull Request:** [PR #5 – Integración de pruebas Postman y validación de inventario](https://github.com/JeremyAngeles/isil-2026-ii/pull/5).
+
+### Pruebas y evidencias
+
+Las pruebas automatizadas fueron ejecutadas mediante Postman Collection Runner, obteniendo los siguientes resultados:
+
+| Indicador | Resultado |
+| --------- | --------- |
+| Solicitudes de la colección | 17 |
+| Validaciones ejecutadas | 29 |
+| Validaciones aprobadas | 29 |
+| Validaciones fallidas | 0 |
+| Errores de ejecución | 0 |
+| Porcentaje de éxito | 100 % |
+| Duración total | 4.227 segundos |
+| Tiempo promedio de respuesta | 141 ms |
+
+### Resultados de los casos de prueba
+
+| Caso | Descripción | Resultado Postman |
+| ---- | ----------- | ----------------- |
+| C1 | Registro de pedido y descuento de stock. | PASS |
+| C2 | Registro de una revisión válida. | PASS |
+| C3 | Rechazo de una revisión duplicada. | PASS |
+| C4 | Validación de datos incorrectos. | PASS |
+| C5 | Consulta de filtros y estadísticas. | PASS |
+| C6 | Rollback de una transacción local. | Prueba Java del integrante 2 |
+| C7 | Validación de rutas públicas y restringidas del Gateway. | PASS |
+
+Los resultados permitieron comprobar el funcionamiento de las operaciones evaluadas mediante Postman y la comunicación entre los servicios.
+
+**Evidencias:**
+
+- Ejecución de los servicios en el entorno local.
+- Consultas de inventario y stock.
+- Solicitudes y respuestas de Postman.
+- Resultado de Collection Runner con 29 validaciones aprobadas.
+- Commit individual y Pull Request #5.
+
+Las capturas correspondientes se presentan en el informe grupal de la Evaluación Integral.
+
+### Análisis de consistencia
+
+El sistema utiliza MySQL para almacenar los pedidos y sus revisiones, mientras que SQL Server administra los productos y el stock.
+
+Cuando se registra un pedido, el servicio de Pedidos solicita la reserva de stock al servicio de Inventario mediante una llamada HTTP y posteriormente registra el pedido en MySQL.
+
+Si la reserva se realiza correctamente, pero ocurre un error al guardar el pedido, la transacción local de MySQL no puede revertir automáticamente el cambio realizado en SQL Server. Esto podría generar una diferencia entre el stock disponible y los pedidos registrados.
+
+Como posible mejora, se podría implementar un mecanismo de compensación que permita recuperar el stock cuando falle el registro del pedido, evitando también repetir automáticamente las solicitudes de reserva.
+
+Este mecanismo se considera una mejora futura y no forma parte de la implementación actual.
+
 
 # 10. Pruebas y validación del sistema
 
